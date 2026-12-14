@@ -1165,6 +1165,7 @@ function listenOrders(){
   unsubMine.push(db.collection('dsrequests').where('uid','==',uid).onSnapshot(function(sn){S.dsreqs=sn.docs.map(function(d){return d.data()}).sort(function(a,b){return b.t-a.t});emit()},function(e){console.warn('dsrequests',e)}))
 }
 function listeners(){
+  /* Bulk-photo products created in the admin panel use the same products collection/schema; this live listener renders them automatically. */
   db.collection('products').onSnapshot(function(sn){
     S.products=sn.docs.map(function(d){return d.data()}).filter(function(p){return p.active!==false}).sort(function(a,b){return(b.added||0)-(a.added||0)});emit()
   },function(e){console.warn('products',e)});
