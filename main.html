@@ -463,31 +463,46 @@ function slug(){return Date.now().toString(36)+Math.floor(Math.random()*1000).to
 /* ---------- product form ---------- */
 var PF=null,CL=null;
 function pfRender(){
-  var im=$('#pf-imgs');if(im)im.innerHTML=PF.images.length?PF.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt="">'+(i===0?'<em>Main</em>':'<button data-nb data-act="pfmain" data-i="'+i+'" title="Make main">★</button>')+'<button class="x" data-nb data-act="pfrm" data-i="'+i+'">✕</button></div>'}).join(''):'<span class="muted">No photo selected</span>';
+  var isSplit=!!(PF.split&&PF.images.length>1);
+  var im=$('#pf-imgs');if(im)im.innerHTML=PF.images.length?PF.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt="">'+(isSplit?'<em>#'+(i+1)+'</em>':(i===0?'<em>Main</em>':'<button data-nb data-act="pfmain" data-i="'+i+'" title="Make main">★</button>'))+'<button class="x" data-nb data-act="pfrm" data-i="'+i+'">✕</button></div>'}).join(''):'<span class="muted">No photo selected</span>';
+  var si=$('#pf-split-info');
+  if(si){
+    var h='<label class="row" style="margin:6px 0;font-size:13px"><input type="checkbox" id="pf-split" data-nb data-chg="pfsplit" '+(PF.split?'checked':'')+'> <span>Create separate product for each photo (same price &amp; category)</span></label>';
+    if(isSplit){
+      h+='<div style="background:#e8f5e9;border:1px solid #a5d6a7;color:#1b5e20;padding:8px 10px;border-radius:6px;margin:4px 0 6px;font-size:12px"><b>'+PF.images.length+' separate products</b> will be created (1 photo each) with the same price, category &amp; details.</div>';
+      h+='<label class="row" style="margin:2px 0 6px;font-size:13px"><input type="checkbox" id="pf-num" data-nb data-chg="pfnum" '+(PF.num?'checked':'')+'> <span>Add number to each product name (e.g. Name - 1, Name - 2)</span></label>';
+    }
+    si.innerHTML=h;
+  }
   var op=$('#pf-opts');if(op){var all=SIZES.concat(PF.opts.filter(function(o){return SIZES.indexOf(o)<0}));op.innerHTML=all.map(function(o){return'<button type="button" class="chip '+(PF.opts.indexOf(o)>=0?'on':'')+'" data-nb data-act="pfopt" data-o="'+esc(o)+'">'+esc(o)+'</button>'}).join('')}
 }
 function pform(v,title,saveLabel){
-  PF={images:imgsOf(v).slice(),opts:(v.opts||[]).slice()};
+  PF={images:imgsOf(v).slice(),opts:(v.opts||[]).slice(),split:!v.id,num:false,isNew:!v.id};
   var cats=catList();
   modal('<h3>'+title+'</h3>'+fld('Name','pf-name',v.name)+
   '<div class="row"><label class="f sp">Category<select id="pf-cat">'+cats.map(function(c){return'<option '+(v.cat===c.name?'selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'+fld('Brand','pf-brand',v.brand,'text','sp')+'</div>'+
   '<div class="row">'+fld('Price (৳)','pf-price',v.price,'number','sp')+fld('Old price','pf-old',v.old||'','number','sp')+fld('Stock','pf-stock',v.stock,'number','sp')+'</div>'+
-  '<div class="fb">Photos — picked from your phone/computer gallery (first one is the main photo)<div id="pf-imgs" class="imgs"></div><button type="button" class="btn line sm" data-nb data-act="pfpick"><i class="fas fa-image"></i> Select photos from gallery</button></div>'+
+  '<div class="fb">Photos — picked from your phone/computer gallery (multiple photos = separate products)<div id="pf-imgs" class="imgs"></div><div id="pf-split-info"></div><button type="button" class="btn line sm" data-nb data-act="pfpick"><i class="fas fa-image"></i> Select photos from gallery</button></div>'+
   '<div class="fb">Sizes / options available (tap to select)<div id="pf-opts" class="chips" style="flex-wrap:wrap;padding:6px 0"></div><div class="row"><input id="pf-custom" placeholder="Custom option, e.g. Red, 500g"><button type="button" class="btn line sm" data-nb data-act="pfaddopt">Add</button></div></div>'+
   area('Description','pf-desc',v.desc,3)+
   '<div class="card" style="background:#fafafa;padding:10px"><b>Reviews shown on the product</b><div class="muted" style="font-size:12px;margin:2px 0 8px">Start with a rating and a review count — real customer reviews will be added on top of these.</div><div class="row">'+fld('Star rating (0–5)','pf-rating',v.rating||0,'number','sp','step="0.1" min="0" max="5"')+fld('Number of reviews','pf-rc',v.rc||0,'number','sp')+'</div></div>'+
   '<div class="card" style="background:#f3f8ff;padding:10px"><b>Dropshipping</b><div class="muted" style="font-size:12px;margin:2px 0 8px">Resellers pay the regular price − '+money(A.settings.dsDiscount)+' automatically. Set the highest price they may sell it for.</div>'+chk('Available for dropshipping','pf-ds',v.dropship!==false)+fld('Maximum resale price (৳, blank = no extra limit)','pf-max',v.maxSell||'','number')+'</div>'+
   '<div class="row" style="flex-wrap:wrap;gap:16px">'+chk('Show in Flash Sale','pf-flash',v.flash)+chk('Visible in store','pf-active',v.active!==false)+'</div>'+
   '<details style="margin-bottom:12px"><summary class="muted">Fallback emoji & colour (used only when there is no photo)</summary><div class="row" style="margin-top:8px">'+fld('Emoji','pf-emoji',v.emoji||'📦','text','sp')+fld('Colour (hex)','pf-color',v.color||'#e0e0e0','text','sp')+'</div></details>'+
-  '<div class="row" style="flex-wrap:wrap"><button class="btn line sp" data-act="mclose">Cancel</button><button class="btn line sp" data-act="psavebulk" data-id="'+esc(v.id||'')+'" '+(v.id?'disabled':'')+' title="Create one separate product for every selected photo">Each photo = product</button><button class="btn sp" data-act="psave" data-id="'+esc(v.id||'')+'">'+saveLabel+'</button></div><p class="muted" style="font-size:11px;margin-top:8px">Bulk option: on a new product, every selected photo becomes its own product with the same price/category/details and one photo per product.</p>');
+  '<div class="row"><button class="btn line sp" data-act="mclose">Cancel</button><button class="btn sp" data-act="psave" data-id="'+esc(v.id||'')+'">'+saveLabel+'</button></div>');
   pfRender()
 }
 function pdata(){
   var name=g('pf-name'),price=num('pf-price');
   if(!name){toast('Enter product name');return null}
   if(!(price>0)){toast('Enter a valid price');return null}
-  var size=PF.images.reduce(function(a,s){return a+s.length},0);
-  if(size>880000){toast('Photos are too large together ('+Math.round(size/1024)+' KB). Remove one or two.');return null}
+  var isSplit=!!(PF.split&&PF.images.length>1);
+  if(isSplit){
+    if(PF.images.some(function(s){return s.length>880000})){toast('One of the selected photos is too large. Please pick a smaller photo.');return null}
+  }else{
+    var size=PF.images.reduce(function(a,s){return a+s.length},0);
+    if(size>880000){toast('Photos are too large together ('+Math.round(size/1024)+' KB). Remove one or two.');return null}
+  }
   var mx=num('pf-max');if(mx&&mx<=price-(A.settings.dsDiscount||0)){toast('Maximum resale price must be above the reseller cost');return null}
   return{name:name,cat:$('#pf-cat').value,brand:g('pf-brand')||'Generic',price:price,old:num('pf-old'),stock:Math.max(0,Math.floor(num('pf-stock'))),
     images:PF.images.slice(),image:PF.images[0]||'',opts:PF.opts.slice(),desc:g('pf-desc'),
@@ -506,28 +521,40 @@ var ACT={
   /* products */
   pedit:function(t){var p=t.dataset.id?A.products.find(function(x){return x.id===t.dataset.id}):null;
     pform(p||{name:'',cat:catList()[0].name,brand:'',price:'',old:'',stock:'',opts:[],desc:'',rating:0,rc:0},p?'Edit product':'Add product','Save')},
-  pfpick:function(){return pick(true,640,0.72).then(function(a){if(!PF)return;PF.images=PF.images.concat(a).slice(0,6);pfRender()})},
+  pfpick:function(){return pick(true,640,0.72).then(function(a){if(!PF)return;PF.images=PF.images.concat(a).slice(0,30);pfRender()})},
   pfrm:function(t){PF.images.splice(Number(t.dataset.i),1);pfRender()},
   pfmain:function(t){var i=Number(t.dataset.i),x=PF.images.splice(i,1)[0];PF.images.unshift(x);pfRender()},
   pfopt:function(t){var o=t.dataset.o,i=PF.opts.indexOf(o);if(i>=0)PF.opts.splice(i,1);else PF.opts.push(o);pfRender()},
   pfaddopt:function(){var v=g('pf-custom');if(!v)return;v.split(',').forEach(function(x){x=x.trim();if(x&&PF.opts.indexOf(x)<0)PF.opts.push(x)});$('#pf-custom').value='';pfRender()},
   psave:function(t){return run(async function(){
     var o=pdata();if(!o)return;var id=t.dataset.id;
+    var isSplit=!!(PF.split&&PF.images.length>1);
+    if(isSplit){
+      var b=db.batch(),now=Date.now(),addNum=!!PF.num;
+      PF.images.forEach(function(img,i){
+        var prod=clean(o);
+        prod.images=[img];
+        prod.image=img;
+        if(addNum)prod.name=o.name+' - '+(i+1);
+        if(i===0&&id){
+          b.set(db.collection('products').doc(id),prod,{merge:true});
+        }else{
+          prod.id='p'+(now+i)+(i>0?'_'+i:'');
+          prod.added=now+i;
+          b.set(db.collection('products').doc(prod.id),prod);
+        }
+      });
+      await b.commit();
+      mclose();toast(PF.images.length+' separate products saved');
+      return;
+    }
     if(id)await db.collection('products').doc(id).set(clean(o),{merge:true});
     else{o.id='p'+Date.now();o.added=Date.now();await db.collection('products').doc(o.id).set(clean(o))}
     mclose();toast('Product saved')})},
-  psavebulk:function(t){return run(async function(){
-    if(t.dataset.id){toast('Bulk photo products are available when adding a new product');return}
-    var base=pdata();if(!base)return;var photos=PF.images.slice();
-    if(!photos.length){toast('Select at least one photo');return}
-    if(photos.length>450){toast('Please select no more than 450 photos per batch');return}
-    var now=Date.now(),b=db.batch();
-    photos.forEach(function(img,i){var o=clean(base);o.id='p'+(now+i);o.added=now+i;o.images=[img];o.image=img;o.separatePhotoProduct=true;b.set(db.collection('products').doc(o.id),o)});
-    await b.commit();var n=photos.length;mclose();toast(n+' separate products created — one photo each')})},
   pdel:function(t){var p=A.products.find(function(x){return x.id===t.dataset.id});if(!p||!confirm('Delete "'+p.name+'"?'))return;return run(async function(){await db.collection('products').doc(p.id).delete();toast('Product deleted')})},
   pclone:function(t){var p=A.products.find(function(x){return x.id===t.dataset.id});if(!p)return;CL={src:p,images:[]};
     modal('<h3><i class="far fa-clone"></i> Duplicate with new photo(s)</h3><p class="muted" style="margin-bottom:10px">Everything (price, sizes, description, category, dropship settings) is copied from <b>'+esc(p.name)+'</b>. Only the photo changes. Select several photos to create several products at once — one product per photo.</p>'+fld('Name','cl-name',p.name)+chk('Add a number to each name (Design 1, Design 2 …)','cl-num',false)+fld('Stock for each new product','cl-stock',p.stock,'number')+'<div class="fb">New photos<div id="cl-imgs" class="imgs"><span class="muted">No photo selected</span></div><button type="button" class="btn line sm" data-nb data-act="clpick"><i class="fas fa-image"></i> Select photos from gallery</button></div><div class="row"><button class="btn line sp" data-act="mclose">Cancel</button><button class="btn sp" data-act="clsave">Create products</button></div>')},
-  clpick:function(){return pick(true,640,0.72).then(function(a){if(!CL)return;CL.images=CL.images.concat(a).slice(0,20);var el=$('#cl-imgs');el.innerHTML=CL.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt=""><button class="x" data-nb data-act="clrm" data-i="'+i+'">✕</button></div>'}).join('')||'<span class="muted">No photo selected</span>'})},
+  clpick:function(){return pick(true,640,0.72).then(function(a){if(!CL)return;CL.images=CL.images.concat(a).slice(0,30);var el=$('#cl-imgs');el.innerHTML=CL.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt=""><button class="x" data-nb data-act="clrm" data-i="'+i+'">✕</button></div>'}).join('')||'<span class="muted">No photo selected</span>'})},
   clrm:function(t){CL.images.splice(Number(t.dataset.i),1);var el=$('#cl-imgs');el.innerHTML=CL.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt=""><button class="x" data-nb data-act="clrm" data-i="'+i+'">✕</button></div>'}).join('')||'<span class="muted">No photo selected</span>'},
   clsave:function(){return run(async function(){
     if(!CL||!CL.images.length){toast('Select at least one photo');return}
@@ -703,7 +730,9 @@ ACT.usave=function(t){return run(async function(){
 var CHG={
   ostatus:function(t){return run(function(){return setStatus(t.dataset.id,t.value)})},
   opay:function(t){return run(async function(){await db.collection('orders').doc(t.dataset.id).update({'pay.status':t.value});toast('Payment status updated')})},
-  pstock:function(t){var v=Math.max(0,Math.floor(Number(t.value)||0));return run(async function(){await db.collection('products').doc(t.dataset.id).update({stock:v});toast('Stock updated')})}
+  pstock:function(t){var v=Math.max(0,Math.floor(Number(t.value)||0));return run(async function(){await db.collection('products').doc(t.dataset.id).update({stock:v});toast('Stock updated')})},
+  pfsplit:function(t){if(PF){PF.split=t.checked;pfRender()}},
+  pfnum:function(t){if(PF){PF.num=t.checked}}
 };
 var INP={
   osearch:function(t){A.oq=t.value;$('#olist').innerHTML=ordersTable(filteredOrders())},
