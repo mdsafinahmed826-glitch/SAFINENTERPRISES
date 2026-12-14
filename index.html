@@ -351,7 +351,7 @@ function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clea
 function P(id){return(S.products||[]).find(function(p){return p.id===id})}
 function disc(p){return p.old>p.price?Math.round((p.old-p.price)/p.old*100):0}
 function svgSrc(emoji,color){var s="<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='"+(color||'#ddd')+"'/><stop offset='1' stop-color='#ffffff'/></linearGradient></defs><rect width='200' height='200' fill='url(#g)'/><text x='100' y='105' font-size='90' text-anchor='middle' dominant-baseline='central'>"+emoji+"</text></svg>";return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
-function pimgs(p){if(p&&p.separatePhotoProduct)return p.image?[p.image]:(p.images&&p.images.length?[p.images[0]]:[]);return(p.images&&p.images.length)?p.images:(p.image?[p.image]:[])}
+function pimgs(p){return(p.images&&p.images.length)?p.images:(p.image?[p.image]:[])}
 function im(p,i){var fb=svgSrc(p.emoji||'📦',p.color);return'<img class="im" src="'+esc(pimgs(p)[i||0]||fb)+'" data-fb="'+esc(fb)+'" alt="'+esc(p.name)+'" loading="lazy">'}
 function imI(it){var p=P(it.id);return p?im(p):'<img class="im" src="'+esc(svgSrc(it.emoji||'📦',it.color))+'" alt="'+esc(it.name)+'">'}
 function stars(r){var h='<span class="stars">';for(var i=1;i<=5;i++){h+=r>=i?'<i class="fas fa-star"></i>':(r>=i-.5?'<i class="fas fa-star-half-alt"></i>':'<i class="far fa-star"></i>')}return h+'</span>'}
@@ -658,7 +658,7 @@ pages.product=function(r){
   var stg=p.stock>5?'<span class="tag ok">In stock</span>':p.stock>0?'<span class="tag warn">Only '+p.stock+' left</span>':'<span class="tag bad">Out of stock</span>';
   var st=S.settings;var fees=zones().map(function(z){return z.fee});var mn=Math.min.apply(null,fees),mx=Math.max.apply(null,fees);
   var rd=S.content.returnDays==null?7:Number(S.content.returnDays);
-  var h='<div class="pimg">'+im(p,ix)+'</div>'+(imgs.length>1?'<div class="thumbs">'+imgs.map(function(x,i){return'<div class="tb '+(i===ix?'on':'')+'" data-act="pimg" data-i="'+i+'">'+im(p,i)+'</div>'}).join('')+'</div>':'')+
+  var h='<div class="pimg">'+im(p,ix)+'</div>'+
   '<div class="card"><div class="row" style="align-items:baseline;flex-wrap:wrap"><span class="big">'+money(p.price)+'</span>'+(p.old>p.price?'<span class="po" style="font-size:14px">'+money(p.old)+'</span>':'')+(d?'<span class="tag warn" style="color:var(--brand)">-'+d+'%</span>':'')+'</div>'+
   '<div class="row" style="margin-top:8px;align-items:flex-start"><div style="font-size:15px;flex:1">'+esc(p.name)+'</div><button class="sharebtn" data-act="share" data-id="'+p.id+'" aria-label="Share"><i class="fas fa-share-alt"></i></button><button class="sharebtn" data-act="wish" data-id="'+p.id+'" style="color:'+(w?'#e91e63':'var(--grey)')+'" aria-label="Wishlist"><i class="'+(w?'fas':'far')+' fa-heart"></i></button></div>'+
   '<div style="margin:6px 0">'+stars(p.rating||0)+' <span class="muted">'+(p.rc?Number(p.rating||0).toFixed(1)+' ('+p.rc+' ratings)':'No ratings yet')+'</span></div><div class="muted">Brand: '+esc(p.brand)+' \u00b7 Category: '+esc(p.cat)+'</div><div style="margin-top:8px">'+stg+'</div></div>';
@@ -668,7 +668,7 @@ pages.product=function(r){
   h+='<div class="card"><b>'+esc(T('desc'))+'</b><p class="muted pre" style="margin-top:6px">'+esc(p.desc)+'</p></div>';
   h+='<div class="card"><div class="row"><b>'+esc(T('reviews'))+' ('+rv.length+')</b><span class="sp"></span><button class="btn line sm" data-act="rev" data-id="'+p.id+'">'+esc(T('writeReview'))+'</button></div>'+
   (rv.length?rv.map(function(x){return'<div class="rev">'+stars(x.rating)+' <b>'+esc(x.name)+'</b> '+(x.verified?'<span class="tag ok">Verified</span>':'')+'<p style="margin:4px 0">'+esc(x.text)+'</p><small class="muted">'+fdate(x.t)+'</small></div>'}).join(''):'<p class="muted" style="margin-top:8px">No written reviews yet.</p>')+'</div>';
-  var rel=S.products.filter(function(x){return x.cat===p.cat&&x.id!==p.id}).slice(0,4);
+  var rel=S.products.filter(function(x){return x.cat===p.cat&&x.id!==p.id}).sort(function(a,b){return(a.price===p.price?0:1)-(b.price===p.price?0:1)}).slice(0,12);
   if(rel.length)h+='<div class="h2">You may also like</div><div class="grid">'+rel.map(card).join('')+'</div>';
   h+='<div class="pbar"><button class="btn line" data-act="padd" data-id="'+p.id+'" '+(so?'disabled':'')+'>'+esc(T('addToCart'))+'</button><button class="btn" data-act="pbuy" data-id="'+p.id+'" '+(so?'disabled':'')+'>'+esc(T('buyNow'))+'</button></div>';
   return h
