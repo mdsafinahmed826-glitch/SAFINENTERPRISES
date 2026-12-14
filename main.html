@@ -330,7 +330,7 @@ function orderBody(id){
   '<div class="row noprint" style="margin-top:14px"><button class="btn line sm" data-act="oedit" data-id="'+esc(o.id)+'"><i class="fas fa-edit"></i> Edit details</button><button class="btn line sm" data-act="print"><i class="fas fa-print"></i> Print invoice</button></div>'
 }
 VIEW.products=function(){
-  return'<h2>Products</h2><div class="tools"><input data-inp="psearch" placeholder="Search products" value="'+esc(A.pq)+'"><span class="sp"></span><button class="btn line" data-act="bgopen"><i class="fas fa-layer-group"></i> Bulk add (many photos)</button><button class="btn" data-act="pedit" data-id=""><i class="fas fa-plus"></i> Add product</button></div><div id="plist">'+productsTable()+'</div>'
+  return'<h2>Products</h2><div class="tools"><input data-inp="psearch" placeholder="Search products" value="'+esc(A.pq)+'"><span class="sp"></span><button class="btn" data-act="pedit" data-id=""><i class="fas fa-plus"></i> Add product</button> <button class="btn line" data-act="bulkopen"><i class="fas fa-images"></i> Bulk create from photos</button></div><div id="plist">'+productsTable()+'</div>'
 };
 function productsTable(){
   var q=A.pq.toLowerCase().trim();
@@ -406,7 +406,7 @@ VIEW.settings=function(){
 
 /* ---------- modal ---------- */
 function modal(h){curOrder=null;$('#modal').innerHTML='<div class="ov" data-act="mov"><div class="box">'+h+'</div></div>'}
-function mclose(){curOrder=null;BG=null;$('#modal').innerHTML=''}
+function mclose(){curOrder=null;$('#modal').innerHTML=''}
 async function run(f){try{await f()}catch(e){console.error(e);toast('Error: '+(e.message||e))}}
 
 /* ---------- app texts, sections, reviews ---------- */
@@ -497,38 +497,27 @@ function pdata(){
 }
 
 
-/* ---------- bulk add: many photos -> one product per photo (grouped by category + price) ---------- */
-var BG=null;
-function bgNew(){return{cat:catList()[0].name,name:'',brand:'',price:'',old:'',stock:'',opts:[],desc:'',max:'',num:true,ds:true,flash:false,images:[]}}
-function bgSync(){
-  if(!BG)return;
-  BG.groups.forEach(function(x,i){
-    var q=function(k){return document.getElementById('bg'+i+'-'+k)};
-    if(!q('price'))return;
-    x.cat=q('cat').value;x.name=q('name').value.trim();x.brand=q('brand').value.trim();x.price=q('price').value;x.old=q('old').value;x.stock=q('stock').value;x.desc=q('desc').value;x.max=q('max').value;
-    x.num=q('num').checked;x.ds=q('ds').checked;x.flash=q('flash').checked
-  })
+/* ---------- bulk product creation: one product per selected photo ---------- */
+var BP={images:[]};
+function bulkRender(){
+  var el=$('#bp-imgs');if(!el)return;
+  el.innerHTML=BP.images.length?BP.images.map(function(s,i){return'<div class="ithumb"><img src="'+esc(s)+'" alt=""><em>'+(i+1)+'</em><button class="x" data-nb data-act="bprm" data-i="'+i+'">✕</button></div>'}).join(''):'<span class="muted">No photos selected yet</span>';
+  var n=$('#bp-count');if(n)n.textContent=BP.images.length+' photo(s) → '+BP.images.length+' product(s)';
 }
-function bgRender(){
-  var el=$('#bg-groups');if(!el||!BG)return;
-  var cats=catList(),total=0;
-  el.innerHTML=BG.groups.map(function(x,i){
-    var n=x.images.length;total+=n;
-    var all=SIZES.concat(x.opts.filter(function(o){return SIZES.indexOf(o)<0}));
-    return'<div class="card" style="border:1px solid var(--line);padding:12px">'+
-    '<div class="row" style="margin-bottom:8px"><b class="sp">Group '+(i+1)+' <span class="tag '+(n?'ok':'warn')+'">'+n+' product(s)</span></b>'+(BG.groups.length>1?'<button type="button" class="ico" style="color:var(--err)" data-nb data-act="bgdel" data-g="'+i+'" title="Remove group"><i class="far fa-trash-alt"></i></button>':'')+'</div>'+
-    '<div class="row"><label class="f sp">Category<select id="bg'+i+'-cat">'+cats.map(function(c){return'<option '+(x.cat===c.name?'selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'+fld('Price (৳)','bg'+i+'-price',x.price,'number','sp')+fld('Old price','bg'+i+'-old',x.old,'number','sp')+'</div>'+
-    '<div class="fb">Photos of this group (same category & price) — select all together, one product per photo<div class="imgs">'+(n?x.images.map(function(src,k){return'<div class="ithumb"><img src="'+esc(src)+'" alt=""><em>'+(k+1)+'</em><button class="x" type="button" data-nb data-act="bgrm" data-g="'+i+'" data-i="'+k+'">✕</button></div>'}).join(''):'<span class="muted">No photo selected</span>')+'</div><button type="button" class="btn line sm" data-nb data-act="bgpick" data-g="'+i+'"><i class="fas fa-image"></i> Select photos from gallery</button></div>'+
-    '<div class="row">'+fld('Product name (blank = category name)','bg'+i+'-name',x.name,'text','sp')+fld('Brand','bg'+i+'-brand',x.brand,'text','sp')+fld('Stock each','bg'+i+'-stock',x.stock,'number','sp')+'</div>'+
-    chk('Add a number to each name (Name - 1, Name - 2 …)','bg'+i+'-num',x.num)+
-    '<div class="fb">Sizes / options (applied to every product in this group)<div class="chips" style="flex-wrap:wrap;padding:6px 0">'+all.map(function(o){return'<button type="button" class="chip '+(x.opts.indexOf(o)>=0?'on':'')+'" data-nb data-act="bgopt" data-g="'+i+'" data-o="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div><div class="row"><input id="bg'+i+'-custom" placeholder="Custom option, e.g. Red, 500g"><button type="button" class="btn line sm" data-nb data-act="bgaddopt" data-g="'+i+'">Add</button></div></div>'+
-    area('Description (optional)','bg'+i+'-desc',x.desc,2)+
-    fld('Maximum resale price for dropshipping (৳, blank = no extra limit)','bg'+i+'-max',x.max,'number')+
-    '<div class="row" style="flex-wrap:wrap;gap:16px">'+chk('Available for dropshipping','bg'+i+'-ds',x.ds)+chk('Show in Flash Sale','bg'+i+'-flash',x.flash)+'</div></div>'
-  }).join('');
-  var t=$('#bg-total');if(t)t.innerHTML='Total: <b>'+total+'</b> product(s) in '+BG.groups.length+' group(s) will be created'
+function bulkOpen(){
+  BP={images:[]};
+  var cats=catList();
+  modal('<h3><i class="fas fa-images"></i> Bulk create products from photos</h3>'+
+    '<p class="muted" style="margin-bottom:10px">Choose multiple photos. Every photo creates one separate product. All generated products share the category, price and other values entered below.</p>'+
+    fld('Product name prefix (e.g. Summer Design)','bp-name','Product')+
+    '<label class="f">Category<select id="bp-cat">'+cats.map(function(c){return'<option>'+esc(c.name)+'</option>'}).join('')+'</select></label>'+
+    '<div class="row">'+fld('Price (৳)','bp-price','','number','sp')+fld('Old price (৳)','bp-old','','number','sp')+fld('Brand','bp-brand','Generic','text','sp')+'</div>'+
+    '<div class="row">'+fld('Stock per product','bp-stock',10,'number','sp')+fld('Description (same for all)','bp-desc','','text','sp')+'</div>'+
+    '<div class="fb"><b>Selected photos</b><div id="bp-count" class="muted">0 photo(s) → 0 product(s)</div><div id="bp-imgs" class="imgs"></div>'+
+    '<button type="button" class="btn line sm" data-nb data-act="bppick"><i class="fas fa-images"></i> Select multiple photos</button></div>'+
+    '<div class="row"><button class="btn line sp" data-act="mclose">Cancel</button><button class="btn sp" data-act="bpsave">Create products</button></div>');
+  bulkRender();
 }
-
 var ACT={
   retry:boot,login:function(){return run(doLogin)},setup:function(){return run(doSetup)},logout:logout,
   tab:function(t){tab=t.dataset.t;dirty=false;location.hash='#'+tab;draw()},
@@ -537,6 +526,22 @@ var ACT={
   mov:function(t,e){if(e.target===t)mclose()},mclose:mclose,print:function(){window.print()},
 
   /* products */
+  /* bulk product creation */
+  bulkopen:function(){bulkOpen()},
+  bppick:function(){return pick(true,640,0.72).then(function(a){if(!BP)return;BP.images=BP.images.concat(a).slice(0,60);bulkRender();if(a.length>60)toast('Maximum 60 photos per batch')})},
+  bprm:function(t){BP.images.splice(Number(t.dataset.i),1);bulkRender()},
+  bpsave:function(){return run(async function(){
+    if(!BP||!BP.images.length){toast('Select at least one photo');return}
+    var name=g('bp-name').trim()||'Product',cat=$('#bp-cat').value,price=num('bp-price'),old=num('bp-old'),stock=Math.max(0,Math.floor(num('bp-stock'))),brand=g('bp-brand')||'Generic',desc=g('bp-desc');
+    if(!(price>0)){toast('Enter a valid shared price');return}
+    if(old&&old<price){toast('Old price should be equal to or higher than current price');return}
+    var now=Date.now(),batch=db.batch();
+    BP.images.forEach(function(img,i){
+      var id='p'+(now+i),o={id:id,name:name+' '+(i+1),cat:cat,brand:brand,price:price,old:old,stock:stock,images:[img],image:img,opts:[],desc:desc,rating:0,rc:0,dropship:true,maxSell:0,flash:false,active:true,emoji:'📦',color:'#e0e0e0',added:now+i};
+      batch.set(db.collection('products').doc(id),clean(o));
+    });
+    await batch.commit();var count=BP.images.length;BP={images:[]};mclose();toast(count+' products created successfully');
+  })},
   pedit:function(t){var p=t.dataset.id?A.products.find(function(x){return x.id===t.dataset.id}):null;
     pform(p||{name:'',cat:catList()[0].name,brand:'',price:'',old:'',stock:'',opts:[],desc:'',rating:0,rc:0},p?'Edit product':'Add product','Save')},
   pfpick:function(){return pick(true,640,0.72).then(function(a){if(!PF)return;PF.images=PF.images.concat(a).slice(0,6);pfRender()})},
@@ -725,43 +730,6 @@ ACT.usave=function(t){return run(async function(){
   var o={name:g('ue-name'),login:l,phone:g('ue-phone'),district:g('ue-dist'),address:g('ue-addr')};
   var pw=$('#ue-pw').value;if(pw){if(pw.length<6){toast('Password must be at least 6 characters');return}o.pass=await sha(pw)}
   await db.collection('users').doc(u.id).update(o);mclose();toast('User updated')})};
-
-ACT.bgopen=function(){
-  BG={groups:[bgNew()]};
-  modal('<h3><i class="fas fa-layer-group"></i> Bulk add products</h3><p class="muted" style="margin-bottom:10px">Put products that share the same <b>category and price</b> in one group and select all their photos together — one product is created for every photo. Need another price or category? Add another group.</p><div id="bg-groups"></div><button type="button" class="btn line blk" data-nb data-act="bgadd" style="margin-bottom:12px"><i class="fas fa-plus"></i> Add another group (different price / category)</button><div id="bg-total" class="muted" style="margin-bottom:10px"></div><div class="row"><button class="btn line sp" data-act="mclose">Cancel</button><button class="btn sp" data-act="bgsave">Create all products</button></div>');
-  bgRender()
-};
-ACT.bgadd=function(){if(!BG)return;bgSync();BG.groups.push(bgNew());bgRender();var c=document.querySelectorAll('#bg-groups>.card');if(c.length)c[c.length-1].scrollIntoView({behavior:'smooth',block:'start'})};
-ACT.bgdel=function(t){if(!BG)return;bgSync();BG.groups.splice(Number(t.dataset.g),1);if(!BG.groups.length)BG.groups.push(bgNew());bgRender()};
-ACT.bgpick=function(t){var gi=Number(t.dataset.g);return pick(true,640,0.72).then(function(a){if(!BG||!a.length)return;bgSync();var x=BG.groups[gi];if(!x)return;x.images=x.images.concat(a).slice(0,40);bgRender();toast(a.length+' photo(s) added to Group '+(gi+1))})};
-ACT.bgrm=function(t){if(!BG)return;bgSync();BG.groups[Number(t.dataset.g)].images.splice(Number(t.dataset.i),1);bgRender()};
-ACT.bgopt=function(t){if(!BG)return;bgSync();var x=BG.groups[Number(t.dataset.g)],o=t.dataset.o,i=x.opts.indexOf(o);if(i>=0)x.opts.splice(i,1);else x.opts.push(o);bgRender()};
-ACT.bgaddopt=function(t){if(!BG)return;var gi=Number(t.dataset.g),inp=document.getElementById('bg'+gi+'-custom'),v=inp?inp.value.trim():'';bgSync();if(!v)return;var x=BG.groups[gi];v.split(',').forEach(function(o){o=o.trim();if(o&&x.opts.indexOf(o)<0)x.opts.push(o)});bgRender()};
-ACT.bgsave=function(){return run(async function(){
-  if(!BG)return;bgSync();
-  var now=Date.now(),out=[],dsd=A.settings.dsDiscount||0;
-  for(var gi=0;gi<BG.groups.length;gi++){
-    var x=BG.groups[gi],lab='Group '+(gi+1)+': ',price=Number(x.price)||0;
-    if(!x.images.length&&!price)continue;
-    if(!x.images.length){toast(lab+'select at least one photo');return}
-    if(!(price>0)){toast(lab+'enter a valid price');return}
-    var mx=Number(x.max)||0;if(mx&&mx<=price-dsd){toast(lab+'maximum resale price must be above the reseller cost');return}
-    var base=x.name||x.cat,stock=Math.max(0,Math.floor(Number(x.stock)||0));
-    for(var i=0;i<x.images.length;i++){
-      var img=x.images[i];
-      if(img.length>880000){toast(lab+'photo '+(i+1)+' is too large. Remove it.');return}
-      out.push({name:x.num?base+' - '+(i+1):base,cat:x.cat,brand:x.brand||'Generic',price:price,old:Number(x.old)||0,stock:stock,
-        images:[img],image:img,opts:x.opts.slice(),desc:x.desc||'',rating:0,rc:0,dropship:x.ds,maxSell:mx,flash:x.flash,active:true,emoji:'📦',color:'#e0e0e0'})
-    }
-  }
-  if(!out.length){toast('Select photos and enter a price first');return}
-  out.forEach(function(o,k){o.id='p'+(now+k);o.added=now+out.length-k});
-  for(var s=0;s<out.length;s+=400){
-    var b=db.batch();out.slice(s,s+400).forEach(function(o){b.set(db.collection('products').doc(o.id),clean(o))});
-    await b.commit()
-  }
-  var n=out.length;mclose();toast(n+' product(s) created')})};
-
 var CHG={
   ostatus:function(t){return run(function(){return setStatus(t.dataset.id,t.value)})},
   opay:function(t){return run(async function(){await db.collection('orders').doc(t.dataset.id).update({'pay.status':t.value});toast('Payment status updated')})},
